@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quiz App — Complete</title>
+    <style>
+        :root {
+            --accent: #0ea5e9;
+            /* bright blue */
+            --accent-dark: #0369a1;
+            --bg-1: #071023;
+            --bg-2: #0b1220;
+            --card: #071428;
+            --glass: rgba(255, 255, 255, 0.04);
+            --text-light: #e6f0ff;
+            --muted: #9fb4c8;
+            --round-timer: #ffd166;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            background: linear-gradient(180deg, var(--bg-1), var(--bg-2));
+            color: var(--text-light)
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 22px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            backdrop-filter: blur(6px);
+        }
+
+        .logo {
+            font-weight: 800;
+            color: var(--accent);
+            cursor: pointer
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 26px auto;
+            padding: 18px;
+            min-height: 72vh
+        }
+
+        .hero {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap
+        }
+
+        .card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            padding: 18px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            flex: 1;
+            min-width: 240px
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: var(--accent);
+            color: #042;
+            cursor: pointer;
+            border: none;
+            font-weight: 600
+        }
+
+        .btn.secondary {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--muted)
+        }
+
+        .center {
+            text-align: center
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .hidden {
+            display: none
+        }
+
+        /* Quiz layout: left = scene+question+code, right = image */
+        #questionArea>.qwrap {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start
+        }
+
+        .q-left {
+            flex: 2;
+            min-width: 320px
+        }
+
+        .q-right {
+            flex: 1;
+            min-width: 220px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-end
+        }
+
+        .quiz-scene {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.03)
+        }
+
+        .question {
+            color: var(--accent);
+            font-size: 18px;
+            margin-bottom: 12px
+        }
+
+        .quiz-code {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            background: #63b4e6;
+            color: #0e0b0b;
+            font-family: monospace;
+            white-space: pre-wrap;
+            overflow: auto;
+            margin-top: 8px
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 12px
+        }
+
+        .option {
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            cursor: pointer;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.0))
+        }
+
+        .option.selected {
+            box-shadow: 0 6px 22px rgba(14, 165, 233, 0.12);
+            border-color: var(--accent);
+            background: linear-gradient(180deg, rgba(14, 165, 233, 0.08), rgba(14, 165, 233, 0.02))
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px
+        }
+
+        .timer {
+            font-weight: 800;
+            color: var(--round-timer)
+        }
+
+        /* Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(1, 6, 20, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px
+        }
+
+        .modal {
+            background: linear-gradient(180deg, #0b1320, #071027);
+            padding: 18px;
+            border-radius: 12px;
+            color: var(--text-light);
+            min-width: 320px
+        }
+
+        /* Scoreboard */
+        table {
+            width: 100%;
+            border-collapse: collapse
+        }
+
+        th,
+        td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(14, 165, 233, 0.08);
+            color: var(--muted)
+        }
+
+        th {
+            color: var(--text-light)
+        }
+
+        /* Responsive tweaks */
+        @media (max-width:820px) {
+            #questionArea>.qwrap {
+                flex-direction: column
+            }
+
+            .q-right {
+                justify-content: flex-start
+            }
+        }
+
+        /*prev btn style*/
+        .btn.secondary {
+            background: transparent;
+            border: 2px solid var(--accent);
+            color: var(--accent);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: 0.3s;
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(14, 165, 233, 0.3);
+        }
+
+        .btn.secondary:hover {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 0 12px var(--accent);
+            transform: translateY(-1px);
+        }
+        /* bugslayer design*/
+  header {
+  width: 100%;
+  text-align: center;
+  padding: 20px 0;
+  background: transparent; /* or use your quiz theme color */
+  position: relative;
+  
+}
+
+.logo {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 800;
+  font-size: 3rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #00c6ff, #0072ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: glow 2s ease-in-out infinite alternate;
+  text-shadow: 0 0 1px rgba(83, 116, 156, 0.4);
+  margin: 0;
+}
+
+@keyframes glow {
+  from {
+    text-shadow: 0 0 0px #00c6ff, 0 0 0px #0072ff, 0 0 0px #0072ff;
+  }
+  to {
+    text-shadow: 0 0 0px #00e1ff, 0 0 0px #00c6ff, 0 0 0px #009dff;
+  }
+}
+
+
+@keyframes glow {
+  from {
+    text-shadow: 0 0 1px #00c6ff, 0 0 0px #0072ff, 0 0 3px #0072ff;
+  }
+  to {
+    text-shadow: 0 0 5px #00e1ff, 0 0 1px #00c6ff, 0 0 5px #009dff;
+  }
+}
+/* admin login btn design*/
+.btn {
+  display: inline-block;
+  background: linear-gradient(90deg, #00c6ff, #0072ff);
+  color: #fff;
+  padding: 8px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  list-style: none;
+  border: none;
+  transition: all 0.3s ease;
+  text-align: center;
+  box-shadow: 0 0 15px rgba(14, 165, 233, 0.6);
+}
+
+.btn:hover {
+  background: linear-gradient(90deg, #0072ff, #00c6ff);
+  box-shadow: 0 0 25px rgba(14, 165, 233, 0.9);
+  transform: scale(1.07);
+}
+
+    </style>
+</head>
+
+<body>
+    <nav>
+        <div class="logo" id="dash-logo">BUGSLAYERS</div>
+        <div class="menu">
+            <ul style="display:flex; gap:16px; list-style:none; padding:0; margin:0; align-items:center;">
+              <li id="adminLoginBtn" class="btn">Admin Login</li>
+
+                <li id="adminScoreboardBtn" class="hidden" style="cursor:pointer;color:var(--accent);font-weight:600">
+                    Scoreboard</li>
+                <li id="adminLogoutBtn" class="hidden" style="cursor:pointer;color:#ff7b7b">Logout</li>
+            </ul>
+        </div>
+    </nav>
+
+    <main>
+        <section class="hero">
+            <div class="card center">
+                <h2>Single player </h2>
+                <p class="muted">Single participant</p>
+                <button class="btn" id="singleBtn">Single Player</button>
+            </div>
+            <div class="card center">
+                <h2>Team player</h2>
+                <p class="muted">Two participants</p>
+                <button class="btn" id="teamBtn">Team player</button>
+            </div>
+        </section>
+
+        <section id="quizContainer" class="hidden" style="margin-top:18px">
+            <div class="card">
+                <div class="topbar">
+                    <div>
+                        <div id="participantInfo"></div>
+                        <div class="muted" id="roundInfo"></div>
+                    </div>
+                    <div class="timer" id="timer">08:00</div>
+                </div>
+
+                <div id="questionArea"></div>
+
+                <div style="margin-top:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <button class="btn secondary" id="prevQ">Prev</button>
+                    <div style="margin-left:auto;display:flex;gap:10px"><button class="btn"
+                            id="submitAnswer">Submit</button></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="completed" class="hidden" style="margin-top:18px">
+            <div class="card center">
+                <h2 id="completedTitle">Thanks for participating</h2>
+                <p id="completedMsg"></p>
+                <button class="btn" id="backHome">Home</button>
+            </div>
+        </section>
+
+        <section id="scoreboard" class="hidden" style="margin-top:18px">
+            <div class="card">
+                <h3>Scoreboard</h3>
+                <table id="scoreTable">
+                    <thead>
+                        <tr>
+                            <th>Participant</th>
+                            <th>Mode</th>
+                            <th>Round1 Score</th>
+                            <th>Round1 Time (s)</th>
+                            <th>Round2 Score</th>
+                            <th>Round2 Time (s)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div id="modalBackdrop" class="modal-backdrop">
+        <div class="modal" id="modalContent"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, query, orderBy, doc, updateDoc } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+
+        // Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyDuyETtmL9CMFpo7glIzftRZCROHQSQHKg",
+            authDomain: "asky1pro-model.firebaseapp.com",
+            projectId: "asky1pro-model",
+            storageBucket: "asky1pro-model.firebasestorage.app",
+            messagingSenderId: "872618252284",
+            appId: "1:872618252284:web:2f870fa010b2c60dd28479"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // DOM refs
+        const singleBtn = document.getElementById('singleBtn');
+        const teamBtn = document.getElementById('teamBtn');
+        const modalBackdrop = document.getElementById('modalBackdrop');
+        const modalContent = document.getElementById('modalContent');
+        const quizContainer = document.getElementById('quizContainer');
+        const questionArea = document.getElementById('questionArea');
+        const timerEl = document.getElementById('timer');
+        const participantInfo = document.getElementById('participantInfo');
+        const roundInfo = document.getElementById('roundInfo');
+        const submitAnswerBtn = document.getElementById('submitAnswer');
+        const prevQbtn = document.getElementById('prevQ');
+        const completedSection = document.getElementById('completed');
+        const completedTitle = document.getElementById('completedTitle');
+        const completedMsg = document.getElementById('completedMsg');
+        const backHome = document.getElementById('backHome');
+        const dashLogo = document.getElementById('dash-logo');
+        const scoreTableBody = document.querySelector('#scoreTable tbody');
+
+        const adminEmail = "shalinivenkatesan4@gmail.com";
+        const adminLoginBtn = document.getElementById('adminLoginBtn');
+        const adminScoreboardBtn = document.getElementById('adminScoreboardBtn');
+        const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+
+        // State
+        let participant = {};
+        let questionsRound1 = [];
+        let questionsRound2 = [];
+        let currentRound = 1, currentIndex = 0, selectedOption = null;
+        let scoreRound1 = 0, scoreRound2 = 0;
+        let timerInterval = null, remainingTime = 480; // 8 minutes = 480s
+        let participantDocId = null;
+        let roundSaved = false;
+
+        // --- QUESTIONS (unchanged data from your paste) ---
+        questionsRound1 = [
+            { scene: "Case #1: The Mystery of the Missing Star\nRobo the Robot loves to draw. He was programmed to draw 5 shiny stars in a row. But when he runs his program, he only draws 4! The Glitch has meddled with his code. Can you spot the error?", code: "for i in range(1, 5):\n    draw_star()", image: "11.png", question: "What is causing Robo to draw only 4 stars instead of 5?", options: ["a) The loop is starting from 0 instead of 1", "b) The range function excludes the stop value", "c) The draw_star() function is buggy", "d) Robo forgot to bring enough stars"], answerIndex: 1 },
+            { scene: "Case #2: The Secret of the Vanishing Stack Item\nThe delivery person is sorting boxes using his stack. He pushes five boxes onto the stack and pops them off but discovers one box is missing! The Bug is up to mischief again. Can you solve this stack mystery?", code: "push(stack, box1);\npush(stack, box2);\npush(stack, box3);\npush(stack, box4);\nwhile(!isEmpty(stack)) {\n    pop(stack);\n}\n\nHe thinks: “I counted 5, but only popped 4!”", image: "22.png", question: "Where did the missing box go?", options: ["a) Bo5 wasn’t pushed onto the stack", "b) The pop functionx is buggy", "c) Stack overflow happened", "d) Boxes rolled away on their own"], answerIndex: 0 },
+            { scene: "Case #3: The Disappearing Node\nConcept: Linked List (Missing Link)\nLina the Librarian is arranging books using a rack to store 4 books.\nBut when she tries to print them, book3 is missing!", code: "book1.next = &book2;\nbook2.next = &book4;\nbook4.next = NULL;", image: "33.png", question: "What went wrong?", options: ["a) book3 wasn’t linked", "b) book4.next is wrong", "c) The list overflowed", "d) book3 fell off the shelf"], answerIndex: 0 },
+            { scene: "Case #4: The Queue That Skipped the Line\nConcept: Queue (FIFO)\nAt the Ice Cream Truck, kids stand in a queue: Amy, Ben, Chloe, Dan.\nBut when served, Chloe gets skipped!", code: "enqueue(queue, \"Amy\");\nenqueue(queue, \"Ben\");\nenqueue(queue, \"Dan\");", image: "44.png", question: "Why did Chloe miss her turn?", options: ["a) Chloe wasn’t enqueued", "b) dequeue() is broken", "c) Queue overflowed", "d) She ran away"], answerIndex: 0 },
+            { scene: "Case #5: The Inheritance Mix-Up\nConcept: OOP — Inheritance and Method Overriding\nBella the Bird inherits from Animal.\nBut when she speaks, she says “Generic sound” instead of “Tweet!”", code: "class Animal {\n  public: void speak() { cout << \"Generic sound\"; }\n};\nclass Bird : public Animal {\n  public: void speak() { cout << \"Tweet!\"; }\n};\nAnimal *a = new Bird();\na->speak();", image: "55.png", question: "Why didn’t Bella tweet?", options: ["a) Forgot virtual keyword", "b) speak() missing", "c) Bird class not inherited", "d) Polymorphism broken"], answerIndex: 0 },
+            { scene: "Case #6: The Infinite Loop Elevator\nConcept: C - Loops / Pointers\nElara the engineer is programming an old elevator. It never stops going up!", code: "int current_floor = 1;\nint target_floor = 5;\nwhile (current_floor <= target_floor) {\n    printf(\"Going up to floor %d\\n\", current_floor);\n}\nprintf(\"Reached top floor!\\n\");", image: "66.png", question: "Why does the elevator never reach the top floor?", options: ["a) target_floor too high", "b) while condition incorrect", "c) loop missing increment current_floor", "d) printf slows the code"], answerIndex: 2 },
+            { scene: "Case #7: The Case of the Jumbled Instructions\nConcept: Programming Logic\nThe robot chef, 'Robo-Cook 3000', is supposed to make a sandwich, but he's serving bread with pickles outside!", code: "Step 1: Put pickles on bread\nStep 2: Slice tomato\nStep 3: Open bread packet\nStep 4: Add cheese slice\nStep 5: Put top bread slice on", image: "77.png", question: "What is wrong with the code?", options: ["a) Instruction order is wrong", "b) Memory space is not free", "c) Time is not efficient", "d) All the above"], answerIndex: 0 },
+            { scene: "Case #8: The Ghostly Array Element\nConcept: C - Arrays / Off-by-One Error\nCaptain Rex counts 5 soldiers, but a 6th ghost appears!", code: "char* soldiers[5] = {\"Alpha\",\"Bravo\",\"Charlie\",\"Delta\",\"Echo\"};\nfor (int i=0;i<=5;i++) { printf(\"Soldier %d: %s\\n\",i,soldiers[i]); }", image: "88.png", question: "What is wrong with the code?", options: ["a) Wrong index order", "b) Loop uses <= instead of <", "c) Missing null terminator", "d) printf format wrong"], answerIndex: 1 },
+            { scene: "Case #9: The Heap Memory Leak Hostage\nConcept: C - Dynamic Memory Allocation / Memory Leak\nCaptain Jack allocates memory for chests, but leaks memory!", code: "int *chest = (int*)malloc(sizeof(int));\nchest = (int*)malloc(sizeof(int));\nfree(chest);", image: "99.png", question: "Why is Captain Jack's ship sinking?", options: ["a) malloc not checked for NULL", "b) sizeof incorrect", "c) Reassigns pointer without free()", "d) Pointer arithmetic wrong"], answerIndex: 2 },
+            { scene: "Case #10: The Forgetful Fruit Basket\nConcept: C - Variables / Reassignment\nMolly puts apple then banana in basket, apple disappears!", code: "#include <stdio.h>\n#include <string.h>\nint main() {\n char fruit_in_basket[20];\n strcpy(fruit_in_basket,\"Apple\");\n strcpy(fruit_in_basket,\"Banana\");\n printf(\"Molly has a %s in her basket.\\n\", fruit_in_basket);\n return 0;\n}", image: "110.png", question: "Why did the apple disappear from Molly's basket?", options: ["a) Basket too small", "b) strcpy overwrote Apple", "c) Need a loop", "d) printf can only display one word"], answerIndex: 1 }
+        ];
+
+        questionsRound2 = [
+            { scene: "Case #1: 💻 Emma is trying to print the number of apples she has, which is 5. She made a variable named appleCount and another line to print it. But when she runs the code, the program complains and says it can't find the variable!", code: "public class FruitStand {\n  public static void main(String[] args) {\n    int appleCount = 5;\n    System.out.println(appleCount);\n  }\n}", image: "r1.png", question: "Why can't the program find the variable, even though it's clearly defined on the line above?", options: ["a) The variable appleCount should have been named totalApples instead.", "b) The program is case-sensitive, and the variable is defined as appleCount but is being printed as applecount.", "c) The number 5 is too small for the int type.", "d) The program needs to put the number 5 in quotation marks ('5')."], answerIndex: 1 },
+            { scene: "Case #2: Max is trying to make his robot, Byte, say 'Hello World'. He wrote the code, but when he tries to run it, the computer says there's something wrong on the line where Byte is supposed to talk.", code: "public class RobotTalk {\n  public static void main(String[] args) {\n    System.out.println(\"Hello World!\");\n    System.out.println(\"I am Byte!\");\n  }\n}", image: "r2.png", question: "Why is the computer complaining about an 'unexpected token'?", options: ["a) The message 'Hello World!' is too long for the robot to say.", "b) The System.out.println command needs to have a semicolon (;) at the end of the line.", "c) The robot needs to be turned on before it can talk.", "d) The program should use console.log instead of System.out.println."], answerIndex: 0 },
+            { scene: "Case #3: Lily is making a webpage about her favorite pets. She wrote a paragraph about her cat, Whiskers, but when she looks at the webpage, all the text after Whiskers' description is missing!", code: "<!DOCTYPE html>\n<html>\n<head>\n  <title>Pet Page</title>\n</head>\n<body>\n  <h1>My Pets!</h1>\n  <p>My cat Whiskers is fluffy and loves to play with yarn.</p>\n  <p>My dog Buddy loves to fetch sticks and run in the park.</p>\n</body>\n</html>", image: "r3.png", question: "Why does the text about Buddy the dog not show up on Lily's webpage?", options: ["a) The heading <h1>My Pets!</h1> is too big and hides the other text.", "b) The <body> tag needs to be closed with </body/> instead of </body>.", "c) The first paragraph tag (<p>) about Whiskers is missing its closing tag (</p>).", "d) The two paragraphs should be combined into one long paragraph."], answerIndex: 0 },
+            { scene: "Case #4: Mia wants her Java program to count cookies. She has 4 cookies, but the output prints the word 'numberOfCookies' instead of 4!", code: "public class CookieCounter {\n  public static void main(String[] args) {\n    int numberOfCookies = 4;\n    System.out.println(\"The number of cookies is:\");\n    System.out.println(numberOfCookies);\n  }\n}", image: "r4.png", question: "Why does the program print the word numberOfCookies instead of the number 4?", options: ["a) The variable numberOfCookies should be named cookieCount instead.", "b) The System.out.println command needs to have a semicolon (;) at the end.", "c) The variable name is inside quotation marks (\"\"), which makes Java print the name as text, not its value.", "d) The number 4 is too small for a variable."], answerIndex: 0 },
+            { scene: "Case #5: Tom is making a simple game where players earn points. He set the initial score to 10. Then, his player collected a bonus, so he tried to add 5 more points. But when he prints the score, it still shows 10 points instead of 15!", code: "public class GameScore {\n  public static void main(String[] args) {\n    int playerScore = 10;\n    playerScore = playerScore + 5;\n    System.out.println(\"Current Score: \" + playerScore);\n  }\n}", image: "r5.png", question: "Why does the program still print 'Current Score: 10' instead of 'Current Score: 15'?", options: ["a) The playerScore variable should be named score instead.", "b) Java cannot do addition with the + sign.", "c) The program adds 5 to playerScore, but it doesn't save the new total back into the playerScore variable.", "d) The System.out.println line needs to be moved above the addition line."], answerIndex: 1 },
+            { scene: "Case #6: Ben wants his robot, Sparky, to say a special greeting: 'Beep Boop!'. But when he tries to run the code, the computer gets confused and says 'cannot find symbol'.", code: "public class RobotGreeter {\n  public static void main(String[] args) {\n    System.out.println(\"Beep Boop!\");\n  }\n}", image: "r6.png", question: "Why does the computer not understand what 'Beep Boop!' means and show an error?", options: ["a) The robot can only say numbers, not words.", "b) The words 'Beep Boop!' are too long.", "c) Any text (or 'String') that you want to print in Java must be put inside double quotation marks (\"\").", "d) The program needs a semicolon (;) at the end of the line."], answerIndex: 2 },
+            { scene: "Case #7: Lily has written a program to make her robot, Bolt, say 'Hello!'. She created a special 'talk' command. She tried to tell Bolt to talk, but when she runs the code, nothing happens and the computer complains about 'talk' as if it's not a proper command!", code: "public class RobotActions {\n  public static void talk() {\n    System.out.println(\"Hello!\");\n  }\n  public static void main(String[] args) {\n    talk();\n  }\n}", image: "r7.png", question: "Why does the robot not say 'Hello!' when Lily runs the program?", options: ["a) The talk command needs to be inside quotation marks.", "b) The talk command should be renamed to speak.", "c) To make the talk command actually run, it needs parentheses () after its name.", "d) The talk command should be placed inside the System.out.println line."], answerIndex: 0 },
+            { scene: "Case #8: Mia is writing a program to tell everyone how old her dog, Sparky, is. Sparky is 2 years old. She tries to print a sentence that says 'Sparky is 2 years old.' But when she runs the code, the computer gets confused on that line, like it doesn't know how to mix the words and the number!", code: "public class DogAge {\n  public static void main(String[] args) {\n    int sparkyAge = 2;\n    System.out.println(\"Sparky is \" + sparkyAge + \" years old.\");\n  }\n}", image: "r8.png", question: "Why does the computer show an error when trying to print Sparky's age with the sentence?", options: ["a) The variable sparkyAge should be a String, not an int.", "b) The words 'years old' should be removed.", "c) To join text ('Sparky is ') with a number (sparkyAge) and more text ('years old.'), you need to use the + symbol between each piece.", "d) The number 2 is too small for the sparkyAge variable."], answerIndex: 1 },
+            { scene: "Case #9: Alex is trying to make a simple Java program. He has written all the commands, but the computer is showing lots of errors and won't run his code at all!", code: "public class MyHouse {\n  public static void main(String[] args) {\n    System.out.println(\"Welcome to my house!\");\n    System.out.println(\"It has a red door.\");\n  }\n}", image: "r9.png", question: "Why is the computer so confused about Alex's code and can't run it?", options: ["a) The word MyHouse should be MyHome.", "b) The System.out.println commands need semicolons (;) at the end.", "c) The public class MyHouse and public static void main(String[] args) lines are missing their curly braces ({}) to show where their code blocks start and end.", "d) The program needs to be saved as MyHouse.js instead of MyHouse.java."], answerIndex: 2 },
+            { scene: "Case #10: Chloe is trying to write her first Java program to launch a rocket message. She typed out the main method, which is where Java always starts. But the computer keeps complaining about the main line and not knowing how to start the program!", code: "public class RocketLauncher {\n  public static void main(String[] args) {\n    System.out.println(\"Rocket launched! Whoosh!\");\n  }\n}", image: "r10.png", question: "Why won't the Java program start and run the main method?", options: ["a) The word RocketLauncher should be LaunchRocket.", "b) The System.out.println line needs a semicolon (;) at the end.", "c) The main method is missing its important 'helper' part inside the parentheses: String[] args.", "d) Save as Rocket.java instead of RocketLauncher.java."], answerIndex: 1 }
+        ];
+
+        // ----- UI helpers -----
+        function showModal(html, onOpen) { modalContent.innerHTML = html; modalBackdrop.style.display = 'flex'; if (onOpen) onOpen(); }
+        function closeModal() { modalBackdrop.style.display = 'none'; }
+        function stopTimer() { clearInterval(timerInterval); }
+
+        function formatTime(sec) { const mm = String(Math.floor(sec / 60)).padStart(2, '0'); const ss = String(sec % 60).padStart(2, '0'); return `${mm}:${ss}` }
+
+        function startTimer() { stopTimer(); remainingTime = 480; timerEl.innerText = formatTime(remainingTime); timerInterval = setInterval(() => { remainingTime--; timerEl.innerText = formatTime(remainingTime); if (remainingTime <= 0) { stopTimer(); showModal(`<h3>Time's Up!</h3><p>Your time for this round has ended.</p><div style='text-align:right'><button class='btn' id='closeTimeUp'>OK</button></div>`, () => { document.getElementById('closeTimeUp').onclick = () => { closeModal(); onRoundFinish(); } }); } }, 1000); }
+
+        // --- Start flows ---
+        singleBtn.onclick = () => showModal(`<h3>Enter Name</h3><input id='pname' style='width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text-light)' placeholder='Your name' /><div style='text-align:right'><button class='btn' id='startBtn'>Start</button></div>`, () => { document.getElementById('startBtn').onclick = () => { const n = document.getElementById('pname').value.trim(); if (!n) return alert('Enter name'); participant = { mode: 'single', name: n }; closeModal(); startQuiz(); } });
+
+        teamBtn.onclick = () => showModal(`<h3>Team</h3><input id='teamName' placeholder='Team Name' style='width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text-light)'/><input id='p1' placeholder='Player 1' style='width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text-light)'/><input id='p2' placeholder='Player 2' style='width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text-light)'/><div style='text-align:right'><button class='btn' id='startBtn'>Start</button></div>`, () => { document.getElementById('startBtn').onclick = () => { const t = document.getElementById('teamName').value.trim(); const p1 = document.getElementById('p1').value.trim(); const p2 = document.getElementById('p2').value.trim(); if (!t || !p1 || !p2) return alert('Fill all'); participant = { mode: 'team', name: t, player1: p1, player2: p2 }; closeModal(); startQuiz(); } });
+
+        function startQuiz() { currentRound = 1; currentIndex = 0; scoreRound1 = 0; scoreRound2 = 0; roundSaved = false; document.querySelector('.hero').classList.add('hidden'); participantInfo.innerText = participant.mode === 'single' ? participant.name : `${participant.name} (${participant.player1} & ${participant.player2})`; roundInfo.innerText = `Round ${currentRound} of 2`; quizContainer.classList.remove('hidden'); startTimer(); renderQuestion(); }
+
+        function renderQuestion() {
+            const pool = currentRound === 1 ? questionsRound1 : questionsRound2; if (currentIndex >= pool.length) { onRoundFinish(); return; } const q = pool[currentIndex]; selectedOption = null;
+            const quiz_code = q.code ? `<div class="quiz-code">${escapeHtml(q.code)}</div>` : '';
+            const quiz_scene = q.scene ? `<div class="quiz-scene">${escapeHtml(q.scene).replace(/\n/g, '<br>')}</div>` : '';
+            /*const imgHtml = q.image?`<div style="max-width:260px;width:100%;"><img src="${q.image}" alt="Question Image" style="width:100%;border-radius:10px;display:block;object-fit:cover"/></div>`:'';*/
+            const imgHtml = q.image
+                ? `<div style="
+      flex: 1;
+      max-width: 90%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    ">
+        <img src="${q.image}" 
+             alt="Question Image" 
+             style="
+               width: 100%;
+               height: auto;
+               max-height: 520px;
+               min-height: 280px;
+               border-radius: 14px;
+               object-fit: contain;
+               background: rgba(255,255,255,0.04);
+               padding: 8px;
+               box-shadow: 0 0 25px rgba(14,165,233,0.25);
+             "/>
+     </div>`
+                : '';
+
+
+
+
+            questionArea.innerHTML = `
+        <div class="qwrap">
+          <div class="q-left">
+            ${quiz_scene}
+            <div class='question'>Q${currentIndex + 1}: ${escapeHtml(q.question)}</div>
+            ${quiz_code}
+          </div>
+          <div class="q-right">
+            ${imgHtml}
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <div class='options'>
+            ${q.options.map((o, i) => `<div class='option' data-i='${i}'>${escapeHtml(o)}</div>`).join('')}
+          </div>
+        </div>
+      `;
+
+            document.querySelectorAll('.option').forEach(el => el.onclick = () => { document.querySelectorAll('.option').forEach(x => x.classList.remove('selected')); el.classList.add('selected'); selectedOption = Number(el.dataset.i); });
+        }
+
+        prevQbtn.onclick = () => { if (currentIndex > 0) { currentIndex--; renderQuestion(); } }
+
+        submitAnswerBtn.onclick = () => { const pool = currentRound === 1 ? questionsRound1 : questionsRound2; if (currentIndex >= pool.length) { onRoundFinish(); return; } const q = pool[currentIndex]; if (!q) return; if (selectedOption === null) return alert('Choose an option'); if (selectedOption === q.answerIndex) { if (currentRound === 1) scoreRound1++; else scoreRound2++; } currentIndex++; if (currentIndex < pool.length) renderQuestion(); else onRoundFinish(); };
+
+        // prevent html injection in dynamic content
+        function escapeHtml(str) { if (!str && str !== 0) return ''; return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+        async function onRoundFinish() {
+            if (roundSaved) return; roundSaved = true; stopTimer(); const elapsed = 480 - remainingTime; try {
+                if (currentRound === 1) {
+                    const docRef = await addDoc(collection(db, 'participants'), { mode: participant.mode, name: participant.name, player1: participant.player1 || null, player2: participant.player2 || null, round1Score: scoreRound1, round1TimeSeconds: elapsed, createdAt: new Date() }); participantDocId = docRef.id;
+
+                    // update with defaults for round2 so scoreboard always shows fields
+                    const refDoc = doc(db, 'participants', participantDocId);
+                    await updateDoc(refDoc, { round2Score: 0, round2TimeSeconds: 0 }).catch(() => { });
+
+                    // qualification rule: only proceed if score is 8,9 or 10 (i.e. >=8)
+                    if (scoreRound1 < 8) { quizContainer.classList.add('hidden'); completedSection.classList.remove('hidden'); completedTitle.innerText = 'Quiz Completed'; completedMsg.innerText = `Round1 Score: ${scoreRound1}. You need at least 8 to qualify for Round 2.`; return; }
+
+                    showModal(`<h3>Congrats</h3><p>Round1 Score: ${scoreRound1}</p><div style='text-align:right'><button class='btn' id='gotoR2'>Proceed to Round 2</button></div>`, () => { document.getElementById('gotoR2').onclick = () => { closeModal(); currentRound = 2; currentIndex = 0; roundSaved = false; startTimer(); roundInfo.innerText = 'Round 2 of 2'; renderQuestion(); } });
+
+                } else {
+                    // finishing round 2 -> update doc
+                    if (!participantDocId) return; const refDoc = doc(db, 'participants', participantDocId); await updateDoc(refDoc, { round2Score: scoreRound2, round2TimeSeconds: elapsed });
+                    quizContainer.classList.add('hidden'); completedSection.classList.remove('hidden'); completedTitle.innerText = 'Quiz Completed'; completedMsg.innerText = `Round2 Score: ${scoreRound2}`;
+                }
+            } catch (err) { console.error('Save error', err); alert('Error saving results. Check console.'); }
+        }
+
+        backHome.onclick = () => { completedSection.classList.add('hidden'); quizContainer.classList.add('hidden'); document.querySelector('.hero').classList.remove('hidden'); }
+        dashLogo.onclick = () => { completedSection.classList.add('hidden'); quizContainer.classList.add('hidden'); document.getElementById('scoreboard').classList.add('hidden'); document.querySelector('.hero').classList.remove('hidden'); }
+
+        modalBackdrop.onclick = e => { if (e.target === modalBackdrop) closeModal(); }
+
+        // Admin login / scoreboard
+        let isAdmin = false;
+        adminLoginBtn.onclick = () => {
+            showModal(`<h3>Admin Login</h3><input id='adminEmailInput' placeholder='Email' style='width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text-light)'/><input id='adminPassInput' type='password' placeholder='Password' style='width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text-light)'/><div style='text-align:right'><button class='btn' id='adminSigninBtn'>Sign in</button></div>`,
+                () => {
+                    document.getElementById('adminSigninBtn').onclick = async () => {
+                        const email = document.getElementById('adminEmailInput').value.trim();
+                        const pass = document.getElementById('adminPassInput').value.trim();
+                        if (!email || !pass) return alert('Enter credentials');
+                        try {
+                            await signInWithEmailAndPassword(auth, email, pass);
+                            if (email === adminEmail) {
+                                isAdmin = true; closeModal();
+                                adminLoginBtn.classList.add('hidden'); adminScoreboardBtn.classList.remove('hidden');
+                                adminLogoutBtn.classList.remove('hidden'); loadScoreboard();
+                            } else alert('Unauthorized');
+                        } catch (err) { alert(err.message); }
+                    }
+                });
+        };
+
+        adminScoreboardBtn.onclick = () => { loadScoreboard(); };
+        adminLogoutBtn.onclick = async () => { await signOut(auth); isAdmin = false; adminLoginBtn.classList.remove('hidden'); adminScoreboardBtn.classList.add('hidden'); adminLogoutBtn.classList.add('hidden'); document.getElementById('scoreboard').classList.add('hidden'); };
+
+        async function loadScoreboard() {
+            const qSnap = await getDocs(query(collection(db, 'participants'))); const data = []; qSnap.forEach(docSnap => { const d = docSnap.data(); data.push({ name: d.name || '-', mode: d.mode || '-', round1Score: d.round1Score || 0, round1TimeSeconds: d.round1TimeSeconds || 0, round2Score: d.round2Score || 0, round2TimeSeconds: d.round2TimeSeconds || 0 }); });
+
+            // sort by total score desc, then time asc
+            data.sort((a, b) => { const as = (a.round1Score || 0) + (a.round2Score || 0); const bs = (b.round1Score || 0) + (b.round2Score || 0); if (bs !== as) return bs - as; const at = (a.round1TimeSeconds || 0) + (a.round2TimeSeconds || 0); const bt = (b.round1TimeSeconds || 0) + (b.round2TimeSeconds || 0); return at - bt; });
+
+            let rows = ''; data.forEach(d => { rows += `<tr> <td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.mode)}</td><td>${d.round1Score}</td><td>${d.round1TimeSeconds}</td><td>${d.round2Score}</td><td>${d.round2TimeSeconds}</td></tr>`; }); scoreTableBody.innerHTML = rows; document.getElementById('scoreboard').classList.remove('hidden'); document.querySelector('.hero').classList.add('hidden'); quizContainer.classList.add('hidden'); completedSection.classList.add('hidden');
+        }
+
+    </script>
+</body>
+
+</html>
